@@ -16,7 +16,7 @@ Plug('nvim-lua/plenary.nvim')
 Plug('nvim-telescope/telescope.nvim', { ['tag'] = '0.1.8' })
 
 -- Then plugins that depend on them
-Plug('v/octo.nvim', {
+Plug(vim.fn.expand('~/code/octo.nvim'), {
     requires = {
         'nvim-lua/plenary.nvim',
         'nvim-tree/nvim-web-devicons',
@@ -83,6 +83,35 @@ vim.lsp.config('tsgo', {
 
 -- Enable tsgo for TypeScript/JavaScript (after plugins are loaded)
 vim.lsp.enable('tsgo')
+
+vim.keymap.set('n', '<leader>to', function()
+  local filename = vim.api.nvim_buf_get_name(0)
+  if filename == '' then
+    return
+  end
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  if filename:match('^octo://') then
+    local props = vim.b.octo_diff_props
+    if type(props) ~= 'table' or type(props.path) ~= 'string' then
+      vim.notify('This Octo buffer has no local file path', vim.log.levels.WARN)
+      return
+    end
+    local root = vim.fn.systemlist({ 'git', 'rev-parse', '--show-toplevel' })
+    if vim.v.shell_error ~= 0 or not root[1] then
+      vim.notify('Cannot find the local Git repository', vim.log.levels.ERROR)
+      return
+    end
+    filename = root[1] .. '/' .. props.path
+    if vim.fn.filereadable(filename) ~= 1 then
+      vim.notify('The file does not exist in the local checkout: ' .. props.path, vim.log.levels.WARN)
+      return
+    end
+  end
+  vim.cmd('tabnew ' .. vim.fn.fnameescape(filename))
+  local line = math.min(cursor[1], vim.api.nvim_buf_line_count(0))
+  local text = vim.api.nvim_buf_get_lines(0, line - 1, line, false)[1] or ''
+  vim.api.nvim_win_set_cursor(0, { line, math.min(cursor[2], #text) })
+end, { desc = 'Open the local file in a new tab' })
 
 -- Configure octo.nvim (guarded so first-run before PlugInstall doesn't error)
 local octo_ok, octo = pcall(require, 'octo')

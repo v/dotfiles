@@ -116,6 +116,7 @@ in {
     ffmpeg
     git
     git-lfs
+    glow
     google-cloud-sdk
     graphite-cli
     htop
@@ -266,6 +267,15 @@ in {
 
         vim.g.mapleader = ","
         vim.keymap.set("n", "<leader>n", vim.cmd.Ex)
+        vim.keymap.set("n", "<leader>tn", "<cmd>tabnext<CR>")
+        vim.keymap.set("n", "<leader>tp", "<cmd>tabprevious<CR>")
+        vim.keymap.set("n", "<leader>to", function()
+          local filename = vim.fn.expand("%:p")
+          if filename == "" then
+            return
+          end
+          vim.cmd("tabnew +" .. vim.fn.line(".") .. " " .. vim.fn.fnameescape(filename))
+        end)
         vim.keymap.set("i", "jk", "<esc>", {noremap=true})
         vim.keymap.set("i", "jj", "<esc>", {noremap=true})
 
